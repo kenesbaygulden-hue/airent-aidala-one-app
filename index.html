@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Rent — Прозрачная аренда, Эскроу-депозит и услуги в Алматы</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-in {
+            animation: slideIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-24 sm:pb-8">
+
+    <!-- Уведомления (Toast) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Навигация -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 cursor-pointer shrink-0" onclick="switchTab('search')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-800 flex items-center justify-center text-white shadow-md">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="font-extrabold text-xl tracking-tight text-slate-900">AI <span class="text-emerald-600">Rent</span></span>
+                        <span id="header-badge" class="text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Алматы • РК</span>
+                    </div>
+                    <p id="header-subtitle" class="text-[11px] text-slate-500 hidden xl:block">Безопасная аренда • Эскроу-депозит • Сервис 24/7</p>
+                </div>
+            </div>
+
+            <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                <button onclick="switchTab('search')" id="nav-search" class="nav-btn px-3.5 py-2 rounded-lg text-xs lg:text-sm font-semibold bg-white text-slate-900 shadow-sm transition">
+                    Поиск жилья
+                </button>
+                <button onclick="switchTab('services')" id="nav-services" class="nav-btn px-3.5 py-2 rounded-lg text-xs lg:text-sm font-medium text-slate-600 hover:text-slate-900 transition">
+                    Услуги мастеров
+                </button>
+                <button onclick="switchTab('contracts')" id="nav-contracts" class="nav-btn px-3.5 py-2 rounded-lg text-xs lg:text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+                    <span id="nav-contracts-text">Договоры и Эскроу</span>
+                    <span id="contracts-badge" class="bg-emerald-600 text-white text-[11px] font-bold px-1.5 py-0.2 rounded-full">1</span>
+                </button>
+                <button onclick="switchTab('legal')" id="nav-legal" class="nav-btn px-3.5 py-2 rounded-lg text-xs lg:text-sm font-medium text-slate-600 hover:text-slate-900 transition">
+                    Закон РК
+                </button>
+            </nav>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Переключатель языков KZ / RU / EN -->
+                <div class="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-[11px] font-bold">
+                    <button onclick="setLanguage('kk')" id="lang-kk" class="lang-btn px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">ҚАЗ</button>
+                    <button onclick="setLanguage('ru')" id="lang-ru" class="lang-btn px-2 py-1 rounded-lg bg-slate-900 text-white shadow-sm transition">РУС</button>
+                    <button onclick="setLanguage('en')" id="lang-en" class="lang-btn px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">ENG</button>
+                </div>
+
+                <!-- Кнопка регистрации / профиля по SMS -->
+                <button onclick="openAuthModal()" class="flex items-center gap-2 bg-slate-50 hover:bg-slate-100 pl-2.5 pr-2 py-1.5 rounded-full border border-slate-200 transition cursor-pointer">
+                    <div class="text-right hidden sm:block">
+                        <div id="user-role-name" class="text-xs font-bold text-slate-900">Войти / Регистрация</div>
+                        <div id="user-role-status" class="text-[10px] text-amber-600 flex items-center justify-end gap-1">
+                            <i data-lucide="smartphone" class="w-3 h-3"></i> <span>Подтвердите по SMS</span>
+                        </div>
+                    </div>
+                    <div id="user-role-avatar" class="w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs shadow-sm">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Мобильная нижняя навигация -->
+    <div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 flex justify-around py-2 px-1 shadow-lg">
+        <button onclick="switchTab('search')" id="m-nav-search" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold text-emerald-600">
+            <i data-lucide="home" class="w-5 h-5"></i>
+            <span id="m-label-search">Жилье</span>
+        </button>
+        <button onclick="switchTab('services')" id="m-nav-services" class="flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-500">
+            <i data-lucide="wrench" class="w-5 h-5"></i>
+            <span id="m-label-services">Мастера</span>
+        </button>
+        <button onclick="switchTab('contracts')" id="m-nav-contracts" class="flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-500 relative">
+            <i data-lucide="file-check-2" class="w-5 h-5"></i>
+            <span id="m-label-contracts">Эскроу</span>
+            <span id="m-contracts-badge" class="absolute -top-0.5 right-1 bg-emerald-600 text-white text-[9px] font-bold w-4 h-4 flex items-center justify-center rounded-full">1</span>
+        </button>
+        <button onclick="switchTab('legal')" id="m-nav-legal" class="flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-500">
+            <i data-lucide="scale" class="w-5 h-5"></i>
+            <span id="m-label-legal">Закон РК</span>
+        </button>
+    </div>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+        <!-- РАЗДЕЛ 1: ПОИСК ЖИЛЬЯ -->
+        <section id="section-search" class="space-y-6">
+            <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                <div class="space-y-2.5 max-w-2xl">
+                    <div class="inline-flex items-center gap-2 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-semibold px-3 py-1 rounded-full">
+                        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                        <span id="hero-pill">Депозит хранится на Эскроу-счете, а не у арендодателя</span>
+                    </div>
+                    <h1 id="hero-title" class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                        Аренда в Алматы без риска потери депозита
+                    </h1>
+                    <p id="hero-desc" class="text-sm sm:text-base text-slate-300 leading-relaxed">
+                        Официальный договор аренды по ГК РК, фиксация состояния жилья при заселении и гарантированный возврат депозита при выезде.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 w-full lg:w-auto shrink-0">
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 p-4 rounded-2xl w-44">
+                        <i data-lucide="file-signature" class="w-6 h-6 text-emerald-400 mb-2"></i>
+                        <div id="card-contract-title" class="text-xs font-semibold">Договор РК онлайн</div>
+                        <div id="card-contract-sub" class="text-[11px] text-slate-300 mt-0.5">Подписание через SMS / ЭЦП за 2 минуты</div>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 p-4 rounded-2xl w-44">
+                        <i data-lucide="shield" class="w-6 h-6 text-amber-400 mb-2"></i>
+                        <div id="card-escrow-title" class="text-xs font-semibold">Эскроу-депозит</div>
+                        <div id="card-escrow-sub" class="text-[11px] text-slate-300 mt-0.5">Хозяин не сможет удержать деньги без акта</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Панель фильтров -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                        <label id="label-district" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Район Алматы</label>
+                        <select id="filter-district" onchange="filterProperties()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="all">Все районы города</option>
+                            <option value="Бостандыкский">Бостандыкский район</option>
+                            <option value="Медеуский">Медеуский район</option>
+                            <option value="Алмалинский">Алмалинский район</option>
+                            <option value="Ауэзовский">Ауэзовский район</option>
+                            <option value="Алатауский">Алатауский район</option>
+                            <option value="Наурызбайский">Наурызбайский район</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label id="label-type" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Тип недвижимости</label>
+                        <select id="filter-type" onchange="filterProperties()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="all">Квартиры и частные дома</option>
+                            <option value="Квартира">Квартира / ЖК</option>
+                            <option value="Частный дом">Частный дом / Коттедж</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label id="label-price" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Бюджет до (₸ / мес)</label>
+                        <select id="filter-price" onchange="filterProperties()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="9999999">Любой бюджет</option>
+                            <option value="250000">До 250 000 ₸</option>
+                            <option value="400000">До 400 000 ₸</option>
+                            <option value="650000">До 650 000 ₸</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-col justify-end">
+                        <label class="flex items-center gap-3 p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 cursor-pointer hover:bg-emerald-50 transition">
+                            <input type="checkbox" id="filter-escrow" checked onchange="filterProperties()" class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500">
+                            <div>
+                                <div id="label-escrow-only" class="text-sm font-semibold text-emerald-950">Только с Эскроу-защитой</div>
+                                <div id="label-escrow-sub" class="text-[11px] text-emerald-700">Гарантия возврата депозита</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-sm text-slate-600"><span id="label-found">Найдено проверенных объектов:</span> <span id="properties-count" class="font-bold text-slate-900">7</span></p>
+                <button onclick="resetFilters()" id="btn-reset-filters" class="text-xs font-medium text-emerald-600 hover:text-emerald-700 underline">Сбросить фильтры</button>
+            </div>
+
+            <div id="properties-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <!-- РАЗДЕЛ 2: УСЛУГИ МАСТЕРОВ -->
+        <section id="section-services" class="hidden space-y-6">
+            <div class="bg-gradient-to-r from-sky-900 via-slate-900 to-teal-950 rounded-2xl p-6 sm:p-7 text-white shadow-lg">
+                <div class="inline-flex items-center gap-1.5 bg-sky-500/20 border border-sky-400/30 text-sky-300 text-xs font-medium px-3 py-1 rounded-full mb-2">
+                    <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
+                    <span id="srv-badge">Сертифицированные мастера Алматы • Официальный чек</span>
+                </div>
+                <h2 id="srv-title" class="text-2xl sm:text-3xl font-bold">Сантехник, электрик и клининг с чеком для аренды</h2>
+                <p id="srv-desc" class="text-sm text-slate-300 mt-1.5 max-w-2xl">
+                    Вызывайте проверенных специалистов с гарантией 12 месяцев. Если поломка вызвана естественным износом труб или проводки, стоимость ремонта можно автоматически вычесть из арендной платы по ГК РК.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <button onclick="filterServices('all')" data-cat="all" class="srv-cat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition">Все услуги</button>
+                <button onclick="filterServices('Сантехник')" data-cat="Сантехник" class="srv-cat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Сантехник</button>
+                <button onclick="filterServices('Электрик')" data-cat="Электрик" class="srv-cat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Электрик</button>
+                <button onclick="filterServices('Клининг')" data-cat="Клининг" class="srv-cat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Клининг</button>
+            </div>
+
+            <div id="ordered-services-box" class="hidden bg-white rounded-2xl border border-sky-200 p-5 space-y-3 shadow-sm">
+                <h3 id="ordered-srv-heading" class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="truck" class="w-4 h-4 text-sky-600"></i>
+                    <span>Ваши активные заявки на выезд мастеров</span>
+                </h3>
+                <div id="ordered-services-list" class="space-y-2.5"></div>
+            </div>
+
+            <div id="services-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <!-- РАЗДЕЛ 3: МОИ ДОГОВОРЫ И ЭСКРОУ-ДЕПОЗИТ -->
+        <section id="section-contracts" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 id="contracts-title" class="text-2xl font-bold text-slate-900">Мои договоры и Эскроу-защита</h2>
+                    <p id="contracts-sub" class="text-xs sm:text-sm text-slate-500">Управление возвратным депозитом, Фото-опись при заселении/выселении и Арбитраж AI Rent</p>
+                </div>
+                <button onclick="switchTab('search')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition self-start sm:self-auto flex items-center gap-1.5">
+                    <i data-lucide="plus" class="w-4 h-4"></i> <span id="btn-find-more">Найти новое жилье</span>
+                </button>
+            </div>
+
+            <div id="contracts-list" class="space-y-6"></div>
+        </section>
+
+        <!-- РАЗДЕЛ 4: КАК РАБОТАЕТ ЗАКОН И ЭСКРОУ -->
+        <section id="section-legal" class="hidden space-y-6">
+            <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 rounded-3xl p-6 sm:p-8 text-white shadow-lg">
+                <div class="inline-flex items-center gap-2 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-semibold px-3 py-1 rounded-full mb-3">
+                    <i data-lucide="scale" class="w-3.5 h-3.5"></i>
+                    <span id="legal-badge">Правовая база Республики Казахстан (ГК РК и Налоговый кодекс РК)</span>
+                </div>
+                <h2 id="legal-title" class="text-2xl sm:text-3xl font-bold">Как AI Rent защищает арендатора и собственника по закону</h2>
+                <p id="legal-desc" class="text-sm text-slate-300 mt-2 max-w-3xl leading-relaxed">
+                    Платформа исключает серые схемы наличных расчетов, необоснованное удержание депозитов при выезде и спорные ситуации по ремонту бытовой техники и коммуникаций.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                        <i data-lucide="lock" class="w-6 h-6"></i>
+                    </div>
+                    <h3 id="legal-c1-t" class="font-bold text-base text-slate-900">1. Эскроу-депозит в банке РК</h3>
+                    <p id="legal-c1-d" class="text-xs text-slate-600 leading-relaxed">
+                        Депозит не переводится на личную карту хозяина. Он замораживается на номинальном Эскроу-счете AI Rent. Собственник не может присвоить деньги без подписанного Акта приема-передачи при выезде или решения Арбитража.
+                    </p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="w-11 h-11 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
+                        <i data-lucide="receipt" class="w-6 h-6"></i>
+                    </div>
+                    <h3 id="legal-c2-t" class="font-bold text-base text-slate-900">2. Прозрачные налоги и чеки</h3>
+                    <p id="legal-c2-d" class="text-xs text-slate-600 leading-relaxed">
+                        Каждый платеж проходит официально с автоматическим расчетом налога собственника (ИП по упрощенке 1% или СНР через мобильное приложение e-Salyq Business 4%) и выдачей фискального чека ОФД.
+                    </p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                        <i data-lucide="camera" class="w-6 h-6"></i>
+                    </div>
+                    <h3 id="legal-c3-t" class="font-bold text-base text-slate-900">3. Фото-опись и разграничение ремонта</h3>
+                    <p id="legal-c3-d" class="text-xs text-slate-600 leading-relaxed">
+                        Согласно ст. 552–553 ГК РК, текущий уход лежит на арендаторе, а капитальный ремонт и замена изношенных труб/проводки — обязанность собственника. При вызове мастера через AI Rent расходы автоматически относятся на виновную сторону.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Футер приложения -->
+    <footer class="bg-white border-t border-slate-200 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-900">AI <span class="text-emerald-600">Rent</span></span>
+                <span id="footer-copy">• Платформа прозрачной аренды и Эскроу-расчетов в г. Алматы, РК</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="switchTab('legal')" id="footer-law-link" class="hover:text-emerald-600 transition">Договор оферты и ГК РК</button>
+                <span id="footer-support">Поддержка и Арбитраж 24/7: +7 (727) 355-00-10</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- МОДАЛЬНОЕ ОКНО: РЕГИСТРАЦИЯ / ПРОФИЛЬ ПО SMS -->
+    <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm overflow-y-auto p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full mx-auto shadow-2xl overflow-hidden my-10 animate-slide-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-900 text-white">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="smartphone" class="w-5 h-5 text-emerald-400"></i>
+                    <h3 id="auth-modal-title" class="font-bold text-base">Регистрация и профиль AI Rent</h3>
+                </div>
+                <button onclick="closeAuthModal()" class="p-1.5 rounded-full hover:bg-slate-800 text-slate-300 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="auth-step-1" class="p-6 space-y-4">
+                <p id="auth-step1-desc" class="text-xs text-slate-600 leading-relaxed">
+                    Укажите ваше имя, фамилию и номер телефона Казахстана. Мы отправим SMS-код для подтверждения личности и открытия профиля.
+                </p>
+                <div>
+                    <label id="auth-label-name" class="block text-xs font-semibold text-slate-700 mb-1">Имя и Фамилия</label>
+                    <input type="text" id="auth-fullname" placeholder="Алия Касымова" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label id="auth-label-phone" class="block text-xs font-semibold text-slate-700 mb-1">Номер телефона</label>
+                    <input type="tel" id="auth-phone" placeholder="+7 (707) 123-45-67" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <button onclick="sendSmsCode()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <span id="btn-send-sms">Получить SMS-код</span>
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div id="auth-step-2" class="hidden p-6 space-y-4">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-950">
+                    <span id="sms-sent-prefix">На номер</span> <strong id="sms-target-phone">+7</strong> <span id="sms-sent-suffix">отправлен 4-значный SMS-код.</span>
+                    <div class="mt-1.5 font-mono text-sm font-bold text-emerald-700"><span id="sms-code-label">Ваш SMS-код:</span> <span id="demo-sms-display" class="bg-white px-2 py-0.5 rounded border border-emerald-300">0000</span></div>
+                </div>
+                <div>
+                    <label id="auth-label-code" class="block text-xs font-semibold text-slate-700 mb-1">Введите 4-значный код из SMS</label>
+                    <input type="text" id="auth-sms-input" maxlength="4" placeholder="••••" class="w-full text-center tracking-[0.5em] font-mono text-xl font-bold border border-slate-200 rounded-xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="backToAuthStep1()" id="btn-back-sms" class="w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-xl text-xs transition">
+                        Назад
+                    </button>
+                    <button onclick="verifySmsAndOpenProfile()" id="btn-confirm-sms" class="w-2/3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-md transition">
+                        Подтвердить и открыть профиль
+                    </button>
+                </div>
+            </div>
+
+            <div id="auth-profile-view" class="hidden p-6 space-y-4">
+                <div class="flex items-center gap-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div id="profile-modal-avatar" class="w-14 h-14 rounded-2xl bg-emerald-700 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                        АК
+                    </div>
+                    <div>
+                        <div class="inline-flex items-center gap-1 text-[10px] font-bold uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full mb-1">
+                            <i data-lucide="check-circle-2" class="w-3 h-3"></i> <span id="profile-verified-badge">SMS подтвержден</span>
+                        </div>
+                        <h4 id="profile-modal-name" class="font-bold text-base text-slate-900">Алия Касымова</h4>
+                        <p id="profile-modal-phone" class="text-xs text-slate-500">+7 (707) 123-45-67</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <div id="profile-status-label" class="text-slate-400">Статус аккаунта</div>
+                        <div id="profile-status-val" class="font-bold text-slate-800 mt-0.5">Верифицирован (РК)</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <div id="profile-contracts-label" class="text-slate-400">Активные договоры</div>
+                        <div id="profile-contracts-count" class="font-bold text-emerald-700 mt-0.5">1 договор (Эскроу)</div>
+                    </div>
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button onclick="logoutProfile()" id="btn-logout" class="w-1/2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold py-2.5 rounded-xl text-xs transition">
+                        Выйти
+                    </button>
+                    <button onclick="closeAuthModal()" id="btn-close-profile" class="w-1/2 bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-xs transition">
+                        Закрыть
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ИИ-ПОМОЩНИК -->
+    <div class="fixed bottom-5 right-5 z-50 flex flex-col items-end">
+        <div id="ai-chat-window" class="hidden mb-3 w-[340px] sm:w-[380px] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-slide-in flex flex-col">
+            <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-900 px-4 py-3.5 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
+                        <i data-lucide="bot" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div id="ai-title" class="text-sm font-bold flex items-center gap-1.5">
+                            AI Rent Көмекші
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        </div>
+                        <div id="ai-sub" class="text-[10px] text-slate-300">Эскроу, налоги РК и сервис</div>
+                    </div>
+                </div>
+                <button onclick="toggleAiChat()" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div id="ai-chat-messages" class="p-4 h-72 overflow-y-auto space-y-3 bg-slate-50 text-xs leading-relaxed">
+                <div id="ai-welcome-msg" class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-3 text-slate-700 shadow-sm">
+                    Сәлеметсіз бе! 👋 Я — <strong>ИИ-помощник AI Rent</strong>. Спросите об Эскроу-депозите, налогах в РК (1% / 4%), вызове мастера или регистрации по SMS.
+                </div>
+            </div>
+
+            <div class="px-3 py-2 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto">
+                <button onclick="askQuickQuestion('escrow')" id="q-btn-1" class="shrink-0 text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-medium px-2.5 py-1 rounded-full transition">
+                    Как работает Эскроу?
+                </button>
+                <button onclick="askQuickQuestion('tax')" id="q-btn-2" class="shrink-0 text-[11px] bg-sky-50 hover:bg-sky-100 text-sky-800 font-medium px-2.5 py-1 rounded-full transition">
+                    Налоги 1% и 4%
+                </button>
+                <button onclick="askQuickQuestion('master')" id="q-btn-3" class="shrink-0 text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2.5 py-1 rounded-full transition">
+                    Вызов мастера
+                </button>
+            </div>
+
+            <form onsubmit="handleAiChatSubmit(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+                <input type="text" id="ai-chat-input" placeholder="Напишите вопрос..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white p-2 rounded-xl transition shadow-sm">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </div>
+
+        <button onclick="toggleAiChat()" class="group flex items-center gap-2.5 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white px-4 py-3 rounded-full shadow-xl shadow-emerald-700/30 transition-all">
+            <i data-lucide="bot" class="w-5 h-5"></i>
+            <span id="ai-fab-label" class="text-xs font-bold pr-1">ИИ-помощник</span>
+        </button>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ДЕТАЛИ ОБЪЕКТА -->
+    <div id="property-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm overflow-y-auto p-4">
+        <div class="bg-white rounded-3xl max-w-5xl w-full mx-auto shadow-2xl overflow-hidden my-6 animate-slide-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <span id="modal-badge-type" class="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">Объект</span>
+                    <span id="modal-sub-badge" class="text-xs text-slate-500 hidden sm:inline">AI Rent Эскроу • Гарантия возврата депозита</span>
+                </div>
+                <button onclick="closePropertyModal()" class="p-2 rounded-full hover:bg-slate-200 text-slate-500 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="property-modal-content" class="p-6"></div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ДОГОВОР РК -->
+    <div id="legal-doc-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm overflow-y-auto p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full mx-auto shadow-2xl overflow-hidden my-8 animate-slide-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-900 text-white">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="scale" class="w-5 h-5 text-emerald-400"></i>
+                    <h3 id="legal-modal-title" class="font-bold text-base">Официальный договор имущественного найма (РК)</h3>
+                </div>
+                <button onclick="closeLegalDocModal()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="legal-doc-body" class="p-6 text-xs sm:text-sm text-slate-700 space-y-3 max-h-[70vh] overflow-y-auto font-serif leading-relaxed bg-slate-50"></div>
+            <div class="px-6 py-4 bg-white border-t border-slate-200 flex justify-between items-center">
+                <span id="legal-eds-note" class="text-xs text-emerald-700 font-medium flex items-center gap-1">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i> Имеет юридическую силу (Закон РК об ЭЦП)
+                </span>
+                <button onclick="downloadContractMock()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-2">
+                    <i data-lucide="download" class="w-4 h-4"></i> <span id="btn-download-pdf">Скачать PDF</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ВЫЗОВ МАСТЕРА -->
+    <div id="service-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full mx-auto shadow-2xl overflow-hidden my-8 animate-slide-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+                <h3 id="srv-modal-title" class="font-bold text-lg text-slate-900">Вызов мастера в Алматы</h3>
+                <button onclick="closeServiceModal()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="service-modal-content" class="p-6 space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: СПОР ПО ЭСКРОУ -->
+    <div id="dispute-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full mx-auto shadow-2xl overflow-hidden my-8 animate-slide-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-rose-50">
+                <div class="flex items-center gap-2 text-rose-800">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                    <h3 id="dispute-modal-title" class="font-bold text-base">Открытие спора по Эскроу-депозиту</h3>
+                </div>
+                <button onclick="closeDisputeModal()" class="p-1.5 rounded-full hover:bg-rose-100 text-rose-700">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p id="dispute-desc" class="text-xs text-slate-600 leading-relaxed">
+                    Средства остаются на Эскроу-счете AI Rent. Арбитр сверит Фото-опись при заселении с текущим состоянием.
+                </p>
+                <div>
+                    <label id="dispute-reason-label" class="block text-xs font-semibold text-slate-700 mb-1">Причина обращения</label>
+                    <select id="dispute-reason" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
+                        <option>Собственник удерживает депозит без подтвержденного ущерба</option>
+                        <option>Требование оплаты за естественный износ мебели/техники</option>
+                        <option>Нарушение срока уведомления о выселении (30 дней)</option>
+                    </select>
+                </div>
+                <div>
+                    <label id="dispute-comment-label" class="block text-xs font-semibold text-slate-700 mb-1">Комментарий для арбитра</label>
+                    <textarea id="dispute-comment" rows="3" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"></textarea>
+                </div>
+                <button onclick="submitDispute()" id="btn-submit-dispute" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-3 rounded-xl text-sm transition shadow-md">
+                    Заморозить выплату и вызвать Арбитра
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentLang = 'ru';
+
+        const i18n = {
+            kk: {
+                pageTitle: 'AI Rent — Алматыда қауіпсіз жалдау, Эскроу-депозит және шеберлер',
+                badge: 'Алматы • ҚР',
+                headerSub: 'Қауіпсіз жалдау • Эскроу-депозит • Сервис 24/7',
+                navSearch: 'Тұрғын үй іздеу',
+                navServices: 'Шеберлер қызметі',
+                navContracts: 'Шарттар мен Эскроу',
+                navLegal: 'ҚР Заңы',
+                mSearch: 'Тұрғын үй',
+                mServices: 'Шеберлер',
+                mContracts: 'Эскроу',
+                mLegal: 'Заң ҚР',
+                authLogin: 'Кіру / Тіркелу',
+                authSmsHint: 'SMS арқылы растаңыз',
+                heroPill: 'Депозит жалға берушіге емес, Эскроу-шотқа сақталады',
+                heroTitle: 'Алматыда депозитті жоғалту қаупінсіз жалға алу',
+                heroDesc: 'ҚР Азаматтық кодексі бойынша ресми жалдау шарты, кірген кездегі фото-тізімдеме және шыққан кезде депозиттің кепілді қайтарылуы.',
+                cardContractTitle: 'Онлайн ҚР шарты',
+                cardContractSub: 'SMS / ЭЦҚ арқылы 2 минутта қол қою',
+                cardEscrowTitle: 'Эскроу-депозит',
+                cardEscrowSub: 'Иесі актісіз қаражатты ұстай алмайды',
+                labelDistrict: 'Алматы ауданы',
+                labelType: 'Жылжымайтын мүлік түрі',
+                labelPrice: 'Бюджет (₸ / ай)',
+                labelEscrowOnly: 'Тек Эскроу-қорғаныспен',
+                labelEscrowSub: 'Депозит қайтару кепілдігі',
+                labelFound: 'Табылған тексерілген нысандар:',
+                btnReset: 'Сүзгіні тазалау',
+                srvBadge: 'Алматының сертификатталған шеберлері • Ресми чек',
+                srvTitle: 'Сантехник, электрик және клининг — ресми чекпен',
+                srvDesc: '12 ай кепілдігі бар мамандарды шақырыңыз. Құбыр немесе сым табиғи тозған жағдайда жөндеу құнын ҚР АК бойынша жалдау ақысынан ұстауға болады.',
+                orderedSrvHeading: 'Шеберлерге берілген белсенді өтінімдер',
+                contractsTitle: 'Менің шарттарым және Эскроу-қорғаныс',
+                contractsSub: 'Қайтарылатын депозитті басқару, кіру/шығу фото-тізімдемесі және AI Rent Арбитражы',
+                btnFindMore: 'Жаңа тұрғын үй табу',
+                legalBadge: 'Қазақстан Республикасының құқықтық базасы (ҚР АК және Салық кодексі)',
+                legalTitle: 'AI Rent жалға алушы мен меншік иесін заң жүзінде қалай қорғайды',
+                legalDesc: 'Платформа қолма-қол есеп айырысу тәуекелдерін, депозитті негізсіз ұстауды және жөндеуге қатысты дауларды болдырмайды.',
+                legalC1T: '1. ҚР банкіндегі Эскроу-депозит',
+                legalC1D: 'Депозит үй иесінің жеке картасына түспейді, AI Rent Эскроу-шотында бұғатталады. Шығу актісі немесе Арбитраж шешімінсіз қаражат аударылмайды.',
+                legalC2T: '2. Ашық салықтар және чектер',
+                legalC2D: 'Әр төлем фискалдық чекпен өтеді: ЖК жеңілдетілген режим (1%) немесе e-Salyq Business қосымшасы арқылы АБР (4%).',
+                legalC3T: '3. Фото-тізімдеме және жөндеу шекарасы',
+                legalC3D: 'ҚР АК 552–553-баптарына сәйкес күнделікті күтім — жалға алушыға, ал күрделі/тозған коммуникация жөндеуі — меншік иесіне тиесілі.',
+                footerCopy: '• Алматы қ., ҚР ашық жалдау және Эскроу-есеп платформасы',
+                footerLaw: 'Оферта шарты және ҚР АК',
+                footerSupport: 'Қолдау және Арбитраж 24/7: +7 (727) 355-00-10',
+                authTitle: 'AI Rent тіркелу және профиль',
+                authDesc: 'Аты-жөніңізді және Қазақстан нөмірін енгізіңіз. Профиль ашу үшін SMS-код жібереміз.',
+                authName: 'Аты және Тегі',
+                authPhone: 'Телефон нөмірі',
+                btnSendSms: 'SMS-код алу',
+                smsSentPrefix: 'Нөмірге',
+                smsSentSuffix: '4 таңбалы SMS-код жіберілді.',
+                smsCodeLabel: 'Сіздің SMS-кодыңыз:',
+                authCodeLabel: 'SMS-тен келген 4 таңбалы кодты енгізіңіз',
+                btnBack: 'Артқа',
+                btnConfirmSms: 'Растау және профильді ашу',
+                profileVerified: 'SMS расталды',
+                profileStatusLbl: 'Аккаунт мәртебесі',
+                profileStatusVal: 'Расталған (ҚР)',
+                profileContractsLbl: 'Белсенді шарттар',
+                btnLogout: 'Шығу',
+                btnClose: 'Жабу',
+                aiTitle: 'AI Rent Көмекші',
+                aiSub: 'Эскроу, ҚР салықтары және сервис',
+                aiWelcome: 'Сәлеметсіз бе! 👋 Мен — <strong>AI Rent ИИ-көмекшісі</strong>. Эскроу-депозит, ҚР салықтары (1% / 4%), шебер шақыру немесе SMS-тіркелу туралы сұраңыз.',
+                qBtn1: 'Эскроу қалай істейді?',
+                qBtn2: '1% және 4% салықтар',
+                qBtn3: 'Шебер шақыру',
+                aiPlaceholder: 'Сұрағыңызды жазыңыз...',
+                aiFab: 'ИИ-көмекші',
+                modalSubBadge: 'AI Rent Эскроу • Депозит қайтару кепілдігі',
+                legalModalTitle: 'Ресми мүлікті жалдау шарты (ҚР)',
+                legalEdsNote: 'Заңды күші бар (ҚР ЭЦҚ туралы Заңы)',
+                btnDownloadPdf: 'PDF жүктеу',
+                srvModalTitle: 'Алматыда шебер шақыру',
+                disputeTitle: 'Эскроу-депозит бойынша дау ашу',
+                disputeDesc: 'Қаражат AI Rent Эскроу-шотында сақталады. Арбитр кіру кезіндегі фото-тізімдемені қазіргі жағдаймен салыстырады.',
+                disputeReasonLbl: 'Өтініш себебі',
+                disputeCommentLbl: 'Арбитрға түсініктеме',
+                btnSubmitDispute: 'Төлемді бұғаттау және Арбитрды шақыру',
+                monthlyRent: 'Айлық жалдау',
+                escrowDeposit: 'Эскроу-депозит',
+                moreDetails: 'Толығырақ және шарт',
+                callMaster: 'Шебер шақыру',
+                fixedPrice: 'Тұрақты баға'
+            },
+            ru: {
+                pageTitle: 'AI Rent — Прозрачная аренда, Эскроу-депозит и услуги в Алматы',
+                badge: 'Алматы • РК',
+                headerSub: 'Безопасная аренда • Эскроу-депозит • Сервис 24/7',
+                navSearch: 'Поиск жилья',
+                navServices: 'Услуги мастеров',
+                navContracts: 'Договоры и Эскроу',
+                navLegal: 'Закон РК',
+                mSearch: 'Жилье',
+                mServices: 'Мастера',
+                mContracts: 'Эскроу',
+                mLegal: 'Закон РК',
+                authLogin: 'Войти / Регистрация',
+                authSmsHint: 'Подтвердите по SMS',
+                heroPill: 'Депозит хранится на Эскроу-счете, а не у арендодателя',
+                heroTitle: 'Аренда в Алматы без риска потери депозита',
+                heroDesc: 'Официальный договор аренды по ГК РК, фиксация состояния жилья при заселении и гарантированный возврат депозита при выезде.',
+                cardContractTitle: 'Договор РК онлайн',
+                cardContractSub: 'Подписание через SMS / ЭЦП за 2 минуты',
+                cardEscrowTitle: 'Эскроу-депозит',
+                cardEscrowSub: 'Хозяин не сможет удержать деньги без акта',
+                labelDistrict: 'Район Алматы',
+                labelType: 'Тип недвижимости',
+                labelPrice: 'Бюджет до (₸ / мес)',
+                labelEscrowOnly: 'Только с Эскроу-защитой',
+                labelEscrowSub: 'Гарантия возврата депозита',
+                labelFound: 'Найдено проверенных объектов:',
+                btnReset: 'Сбросить фильтры',
+                srvBadge: 'Сертифицированные мастера Алматы • Официальный чек',
+                srvTitle: 'Сантехник, электрик и клининг с чеком для аренды',
+                srvDesc: 'Вызывайте проверенных специалистов с гарантией 12 месяцев. Если поломка вызвана естественным износом труб или проводки, стоимость ремонта можно вычесть из аренды по ГК РК.',
+                orderedSrvHeading: 'Ваши активные заявки на выезд мастеров',
+                contractsTitle: 'Мои договоры и Эскроу-защита',
+                contractsSub: 'Управление возвратным депозитом, Фото-опись при заселении/выселении и Арбитраж AI Rent',
+                btnFindMore: 'Найти новое жилье',
+                legalBadge: 'Правовая база Республики Казахстан (ГК РК и Налоговый кодекс РК)',
+                legalTitle: 'Как AI Rent защищает арендатора и собственника по закону',
+                legalDesc: 'Платформа исключает серые схемы наличных расчетов, необоснованное удержание депозитов при выезде и спорные ситуации по ремонту.',
+                legalC1T: '1. Эскроу-депозит в банке РК',
+                legalC1D: 'Депозит не переводится на личную карту хозяина, а замораживается на Эскроу-счете AI Rent. Собственник не может присвоить деньги без акта выезда или решения Арбитража.',
+                legalC2T: '2. Прозрачные налоги и чеки',
+                legalC2D: 'Каждый платеж проходит официально с расчетом налога собственника (ИП по упрощенке 1% или СНР через e-Salyq Business 4%) и чеком ОФД.',
+                legalC3T: '3. Фото-опись и разграничение ремонта',
+                legalC3D: 'По ст. 552–553 ГК РК текущий уход лежит на арендаторе, а износ труб/проводки — обязанность собственника.',
+                footerCopy: '• Платформа прозрачной аренды и Эскроу-расчетов в г. Алматы, РК',
+                footerLaw: 'Договор оферты и ГК РК',
+                footerSupport: 'Поддержка и Арбитраж 24/7: +7 (727) 355-00-10',
+                authTitle: 'Регистрация и профиль AI Rent',
+                authDesc: 'Укажите ваше имя, фамилию и номер телефона Казахстана. Мы отправим SMS-код для открытия профиля.',
+                authName: 'Имя и Фамилия',
+                authPhone: 'Номер телефона',
+                btnSendSms: 'Получить SMS-код',
+                smsSentPrefix: 'На номер',
+                smsSentSuffix: 'отправлен 4-значный SMS-код.',
+                smsCodeLabel: 'Ваш SMS-код:',
+                authCodeLabel: 'Введите 4-значный код из SMS',
+                btnBack: 'Назад',
+                btnConfirmSms: 'Подтвердить и открыть профиль',
+                profileVerified: 'SMS подтвержден',
+                profileStatusLbl: 'Статус аккаунта',
+                profileStatusVal: 'Верифицирован (РК)',
+                profileContractsLbl: 'Активные договоры',
+                btnLogout: 'Выйти',
+                btnClose: 'Закрыть',
+                aiTitle: 'AI Rent Көмекші',
+                aiSub: 'Эскроу, налоги РК и сервис',
+                aiWelcome: 'Сәлеметсіз бе! 👋 Я — <strong>ИИ-помощник AI Rent</strong>. Спросите об Эскроу-депозите, налогах в РК (1% / 4%), вызове мастера или регистрации по SMS.',
+                qBtn1: 'Как работает Эскроу?',
+                qBtn2: 'Налоги 1% и 4%',
+                qBtn3: 'Вызов мастера',
+                aiPlaceholder: 'Напишите вопрос...',
+                aiFab: 'ИИ-помощник',
+                modalSubBadge: 'AI Rent Эскроу • Гарантия возврата депозита',
+                legalModalTitle: 'Официальный договор имущественного найма (РК)',
+                legalEdsNote: 'Имеет юридическую силу (Закон РК об ЭЦП)',
+                btnDownloadPdf: 'Скачать PDF',
+                srvModalTitle: 'Вызов мастера в Алматы',
+                disputeTitle: 'Открытие спора по Эскроу-депозиту',
+                disputeDesc: 'Средства остаются на Эскроу-счете AI Rent. Арбитр сверит Фото-опись при заселении с текущим состоянием.',
+                disputeReasonLbl: 'Причина обращения',
+                disputeCommentLbl: 'Комментарий для арбитра',
+                btnSubmitDispute: 'Заморозить выплату и вызвать Арбитра',
+                monthlyRent: 'Аренда в месяц',
+                escrowDeposit: 'Эскроу-депозит',
+                moreDetails: 'Подробнее и договор',
+                callMaster: 'Вызвать мастера',
+                fixedPrice: 'Фиксированный прайс'
+            },
+            en: {
+                pageTitle: 'AI Rent — Safe Rental, Escrow Deposit & Home Services in Almaty',
+                badge: 'Almaty • KZ',
+                headerSub: 'Safe Rental • Escrow Deposit • 24/7 Service',
+                navSearch: 'Find Housing',
+                navServices: 'Home Services',
+                navContracts: 'Contracts & Escrow',
+                navLegal: 'KZ Law',
+                mSearch: 'Housing',
+                mServices: 'Services',
+                mContracts: 'Escrow',
+                mLegal: 'KZ Law',
+                authLogin: 'Sign In / Sign Up',
+                authSmsHint: 'Verify via SMS',
+                heroPill: 'Deposit is held in an Escrow account, not on the landlord’s card',
+                heroTitle: 'Rent in Almaty with zero risk of losing your deposit',
+                heroDesc: 'Official lease agreement under the Civil Code of Kazakhstan, move-in photo checklist, and guaranteed deposit refund upon move-out.',
+                cardContractTitle: 'Online KZ Lease',
+                cardContractSub: 'Sign via SMS / EDS in 2 minutes',
+                cardEscrowTitle: 'Escrow Deposit',
+                cardEscrowSub: 'Landlord cannot withhold funds without a report',
+                labelDistrict: 'Almaty District',
+                labelType: 'Property Type',
+                labelPrice: 'Max Budget (₸ / mo)',
+                labelEscrowOnly: 'Escrow Protected Only',
+                labelEscrowSub: 'Guaranteed deposit refund',
+                labelFound: 'Verified properties found:',
+                btnReset: 'Reset filters',
+                srvBadge: 'Certified Almaty specialists • Official receipt',
+                srvTitle: 'Plumber, electrician & cleaning with receipt for tenants',
+                srvDesc: 'Book vetted professionals with a 12-month warranty. For natural wear of pipes or wiring under KZ law, repair costs can be deducted from rent.',
+                orderedSrvHeading: 'Active technician requests',
+                contractsTitle: 'My Contracts & Escrow Protection',
+                contractsSub: 'Refundable deposit control, move-in/out photo checklist & AI Rent Arbitration',
+                btnFindMore: 'Find another home',
+                legalBadge: 'Legal Framework of the Republic of Kazakhstan (Civil & Tax Code)',
+                legalTitle: 'How AI Rent protects tenants and landlords by law',
+                legalDesc: 'Eliminates cash-only risks, unjustified deposit retention at move-out, and repair disputes.',
+                legalC1T: '1. Escrow Deposit in a KZ Bank',
+                legalC1D: 'Funds are locked in an AI Rent Escrow account rather than sent to a personal card, requiring a signed move-out act or Arbitration ruling.',
+                legalC2T: '2. Transparent Taxes & Receipts',
+                legalC2D: 'Every payment calculates landlord taxes automatically (Simplified IP 1% or e-Salyq Business 4%) with a fiscal receipt.',
+                legalC3T: '3. Photo Checklist & Repair Rules',
+                legalC3D: 'Under Arts. 552–553 of the KZ Civil Code, routine care is on the tenant while worn pipes/wiring belong to the landlord.',
+                footerCopy: '• Transparent rental & Escrow platform in Almaty, Kazakhstan',
+                footerLaw: 'Terms & KZ Civil Code',
+                footerSupport: 'Support & Arbitration 24/7: +7 (727) 355-00-10',
+                authTitle: 'AI Rent Sign Up & Profile',
+                authDesc: 'Enter your full name and Kazakhstan phone number. We will send an SMS code to open your profile.',
+                authName: 'Full Name',
+                authPhone: 'Phone Number',
+                btnSendSms: 'Get SMS Code',
+                smsSentPrefix: 'A 4-digit SMS code was sent to',
+                smsSentSuffix: '',
+                smsCodeLabel: 'Your SMS code:',
+                authCodeLabel: 'Enter the 4-digit code from SMS',
+                btnBack: 'Back',
+                btnConfirmSms: 'Verify & Open Profile',
+                profileVerified: 'SMS Verified',
+                profileStatusLbl: 'Account status',
+                profileStatusVal: 'Verified (KZ)',
+                profileContractsLbl: 'Active contracts',
+                btnLogout: 'Sign Out',
+                btnClose: 'Close',
+                aiTitle: 'AI Rent Assistant',
+                aiSub: 'Escrow, KZ taxes & home services',
+                aiWelcome: 'Hello! 👋 I am the <strong>AI Rent Assistant</strong>. Ask about Escrow deposits, KZ taxes (1% / 4%), booking a technician, or SMS sign-up.',
+                qBtn1: 'How does Escrow work?',
+                qBtn2: '1% & 4% taxes',
+                qBtn3: 'Book a technician',
+                aiPlaceholder: 'Type your question...',
+                aiFab: 'AI Assistant',
+                modalSubBadge: 'AI Rent Escrow • Guaranteed deposit refund',
+                legalModalTitle: 'Official Residential Lease Agreement (KZ)',
+                legalEdsNote: 'Legally binding (KZ Law on Electronic Documents & EDS)',
+                btnDownloadPdf: 'Download PDF',
+                srvModalTitle: 'Book a Technician in Almaty',
+                disputeTitle: 'Open an Escrow Deposit Dispute',
+                disputeDesc: 'Funds remain in the AI Rent Escrow account while an arbitrator compares the move-in photo checklist with current condition.',
+                disputeReasonLbl: 'Reason',
+                disputeCommentLbl: 'Comment for arbitrator',
+                btnSubmitDispute: 'Freeze Payout & Call Arbitrator',
+                monthlyRent: 'Monthly rent',
+                escrowDeposit: 'Escrow deposit',
+                moreDetails: 'Details & contract',
+                callMaster: 'Book technician',
+                fixedPrice: 'Fixed price'
+            }
+        };
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            const t = i18n[lang];
+            document.documentElement.lang = lang === 'kk' ? 'kk' : lang === 'en' ? 'en' : 'ru';
+            document.title = t.pageTitle;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = 'lang-btn px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            });
+            const activeLangBtn = document.getElementById(`lang-${lang}`);
+            if (activeLangBtn) {
+                activeLangBtn.className = 'lang-btn px-2 py-1 rounded-lg bg-slate-900 text-white shadow-sm transition';
+            }
+
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = val;
+            };
+            const setHtml = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = val;
+            };
+
+            setText('header-badge', t.badge);
+            setText('header-subtitle', t.headerSub);
+            setText('nav-search', t.navSearch);
+            setText('nav-services', t.navServices);
+            setText('nav-contracts-text', t.navContracts);
+            setText('nav-legal', t.navLegal);
+            setText('m-label-search', t.mSearch);
+            setText('m-label-services', t.mServices);
+            setText('m-label-contracts', t.mContracts);
+            setText('m-label-legal', t.mLegal);
+
+            if (!registeredUser) {
+                setText('user-role-name', t.authLogin);
+                setHtml('user-role-status', `<i data-lucide="smartphone" class="w-3 h-3"></i> <span>${t.authSmsHint}</span>`);
+            }
+
+            setText('hero-pill', t.heroPill);
+            setText('hero-title', t.heroTitle);
+            setText('hero-desc', t.heroDesc);
+            setText('card-contract-title', t.cardContractTitle);
+            setText('card-contract-sub', t.cardContractSub);
+            setText('card-escrow-title', t.cardEscrowTitle);
+            setText('card-escrow-sub', t.cardEscrowSub);
+
+            setText('label-district', t.labelDistrict);
+            setText('label-type', t.labelType);
+            setText('label-price', t.labelPrice);
+            setText('label-escrow-only', t.labelEscrowOnly);
+            setText('label-escrow-sub', t.labelEscrowSub);
+            setText('label-found', t.labelFound);
+            setText('btn-reset-filters', t.btnReset);
+
+            setText('srv-badge', t.srvBadge);
+            setText('srv-title', t.srvTitle);
+            setText('srv-desc', t.srvDesc);
+            setHtml('ordered-srv-heading', `<i data-lucide="truck" class="w-4 h-4 text-sky-600"></i> <span>${t.orderedSrvHeading}</span>`);
+
+            setText('contracts-title', t.contractsTitle);
+            setText('contracts-sub', t.contractsSub);
+            setText('btn-find-more', t.btnFindMore);
+
+            setText('legal-badge', t.legalBadge);
+            setText('legal-title', t.legalTitle);
+            setText('legal-desc', t.legalDesc);
+            setText('legal-c1-t', t.legalC1T);
+            setText('legal-c1-d', t.legalC1D);
+            setText('legal-c2-t', t.legalC2T);
+            setText('legal-c2-d', t.legalC2D);
+            setText('legal-c3-t', t.legalC3T);
+            setText('legal-c3-d', t.legalC3D);
+
+            setText('footer-copy', t.footerCopy);
+            setText('footer-law-link', t.footerLaw);
+            setText('footer-support', t.footerSupport);
+
+            setText('auth-modal-title', registeredUser ? t.authLogin : t.authTitle);
+            setText('auth-step1-desc', t.authDesc);
+            setText('auth-label-name', t.authName);
+            setText('auth-label-phone', t.authPhone);
+            setText('btn-send-sms', t.btnSendSms);
+            setText('sms-sent-prefix', t.smsSentPrefix);
+            setText('sms-sent-suffix', t.smsSentSuffix);
+            setText('sms-code-label', t.smsCodeLabel);
+            setText('auth-label-code', t.authCodeLabel);
+            setText('btn-back-sms', t.btnBack);
+            setText('btn-confirm-sms', t.btnConfirmSms);
+            setText('profile-verified-badge', t.profileVerified);
+            setText('profile-status-label', t.profileStatusLbl);
+            setText('profile-status-val', t.profileStatusVal);
+            setText('profile-contracts-label', t.profileContractsLbl);
+            setText('btn-logout', t.btnLogout);
+            setText('btn-close-profile', t.btnClose);
+
+            setHtml('ai-title', `${t.aiTitle} <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>`);
+            setText('ai-sub', t.aiSub);
+            setHtml('ai-welcome-msg', t.aiWelcome);
+            setText('q-btn-1', t.qBtn1);
+            setText('q-btn-2', t.qBtn2);
+            setText('q-btn-3', t.qBtn3);
+            const chatInput = document.getElementById('ai-chat-input');
+            if (chatInput) chatInput.placeholder = t.aiPlaceholder;
+            setText('ai-fab-label', t.aiFab);
+
+            setText('modal-sub-badge', t.modalSubBadge);
+            setText('legal-modal-title', t.legalModalTitle);
+            setText('legal-eds-note', t.legalEdsNote);
+            setText('btn-download-pdf', t.btnDownloadPdf);
+            setText('srv-modal-title', t.srvModalTitle);
+            setText('dispute-modal-title', t.disputeTitle);
+            setText('dispute-desc', t.disputeDesc);
+            setText('dispute-reason-label', t.disputeReasonLbl);
+            setText('dispute-comment-label', t.disputeCommentLbl);
+            setText('btn-submit-dispute', t.btnSubmitDispute);
+
+            filterProperties();
+            renderServices(servicesData);
+            renderContracts();
+            lucide.createIcons();
+        }
+
+        const propertiesData = [
+            {
+                id: 'prop-1',
+                title: { kk: 'Esentai City ТК-да 2 бөлмелі пәтер', ru: '2-комнатная квартира в ЖК Esentai City', en: '2-Bedroom Apartment in Esentai City' },
+                type: 'Квартира',
+                typeLabel: { kk: 'Пәтер', ru: 'Квартира', en: 'Apartment' },
+                district: 'Бостандыкский',
+                districtLabel: { kk: 'Бостандық ауданы', ru: 'Бостандыкский р-н', en: 'Bostandyk Dist.' },
+                address: 'пр. Аль-Фараби, 77/8, ЖК Esentai City',
+                price: 450000,
+                deposit: 225000,
+                area: 68,
+                floor: '4 из 6',
+                renovation: { kk: 'Еуроремонт 2025 ж.', ru: 'Евроремонт 2025 г.', en: '2025 Euro-renovation' },
+                escrow: true,
+                ownerName: 'Ерлан Серикович М.',
+                ownerIIN: '850412300*** (ИП Проверено)',
+                gradient: 'from-emerald-600 via-teal-700 to-slate-900',
+                svgType: 'modern-apt',
+                features: ['Полностью меблирована', 'Бытовая техника Bosch', 'Подземный паркинг', 'Охраняемый двор'],
+                conditionChecklist: [
+                    'Стены и покраска: Идеальное состояние, без сколов',
+                    'Сантехника (Grohe): Исправна, протечек нет',
+                    'Кухонный гарнитур и духовой шкаф: Без царапин',
+                    'Кондиционер и Smart TV: Работают штатно'
+                ],
+                description: {
+                    kk: 'Іле Алатауы бөктеріндегі жарық пәтер. Эскроу-депозит қорғанысымен ресми жалға беріледі.',
+                    ru: 'Светлая видовая квартира в предгорьях Заилийского Алатау. Сдается официально по договору AI Rent с Эскроу-защитой депозита.',
+                    en: 'Bright apartment near the foothills in Almaty, leased officially under an AI Rent agreement with Escrow deposit protection.'
+                }
+            },
+            {
+                id: 'prop-2',
+                title: { kk: 'Самал-2 ықшам ауданында 1 бөлмелі пәтер', ru: 'Уютная 1-комнатная квартира, мкр. Самал-2', en: 'Cozy 1-Bedroom Apartment, Samal-2' },
+                type: 'Квартира',
+                typeLabel: { kk: 'Пәтер', ru: 'Квартира', en: 'Apartment' },
+                district: 'Медеуский',
+                districtLabel: { kk: 'Медеу ауданы', ru: 'Медеуский р-н', en: 'Medeu Dist.' },
+                address: 'мкр. Самал-2, д. 58 (рядом с Dostyk Plaza)',
+                price: 260000,
+                deposit: 130000,
+                area: 44,
+                floor: '7 из 12',
+                renovation: { kk: 'Еуроремонт', ru: 'Евроремонт', en: 'Euro-renovation' },
+                escrow: true,
+                ownerName: 'Айгуль Нурлановна К.',
+                ownerIIN: '791105400*** (СНР 4% Проверено)',
+                gradient: 'from-sky-600 via-blue-700 to-indigo-900',
+                svgType: 'city-apt',
+                features: ['Вся мебель и техника', 'Высокоскоростной интернет', 'Кондиционер', 'Рядом ТРЦ Dostyk Plaza'],
+                conditionChecklist: [
+                    'Ламинат и плинтусы: Целые, без вздутий',
+                    'Стиральная машина LG и холодильник: Исправны',
+                    'Окна пластиковые: Фурнитура отрегулирована',
+                    'Входная металлическая дверь и замки: В норме'
+                ],
+                description: {
+                    kk: 'Dostyk Plaza маңындағы ыңғайлы пәтер. Есептеуіш бойынша ашық коммуналдық төлемдер.',
+                    ru: 'Отличное расположение рядом с Dostyk Plaza. Прозрачные коммунальные платежи по счетчикам.',
+                    en: 'Great location next to Dostyk Plaza with transparent utility billing.'
+                }
+            },
+            {
+                id: 'prop-3',
+                title: { kk: '6 сотық жері бар заманауи жеке үй', ru: 'Современный частный дом с участком 6 соток', en: 'Modern Private House on a 6-Are Plot' },
+                type: 'Частный дом',
+                typeLabel: { kk: 'Жеке үй', ru: 'Частный дом', en: 'House' },
+                district: 'Алатауский',
+                districtLabel: { kk: 'Алатау ауданы', ru: 'Алатауский р-н', en: 'Alatau Dist.' },
+                address: 'мкр. Акбулак, ул. Сулейменова, д. 14',
+                price: 380000,
+                deposit: 190000,
+                area: 135,
+                floor: '2 этажа',
+                renovation: { kk: 'Жаңа жөндеу', ru: 'Свежий ремонт', en: 'Fresh renovation' },
+                escrow: true,
+                ownerName: 'Бауыржан Талгатович Д.',
+                ownerIIN: '820719350*** (ИП Проверено)',
+                gradient: 'from-amber-600 via-orange-700 to-stone-900',
+                svgType: 'house',
+                features: ['Автономное газовое отопление', 'Навес на 2 авто', 'Мебель и техника', 'Участок 6 соток'],
+                conditionChecklist: [
+                    'Газовый котел Navien: Прошел ТО перед сезоном',
+                    'Кровля и водостоки: Сухие, без протечек',
+                    'Мебель в 3 спальнях и гостиной: В отличном состоянии',
+                    'Автоматические ворота: Пульт в комплекте (2 шт.)'
+                ],
+                description: {
+                    kk: 'Алатау ауданындағы отбасыға арналған кең әрі жылы үй. Автономды газ жылытуы бар.',
+                    ru: 'Просторный теплый дом для семьи в Алатауском районе с автономным газовым отоплением.',
+                    en: 'Spacious family house in Alatau District with autonomous gas heating.'
+                }
+            },
+            {
+                id: 'prop-4',
+                title: { kk: 'Розыбакиев көш. (MEGA) 3 бөлмелі пәтер', ru: '3-комнатная квартира на ул. Розыбакиева (MEGA)', en: '3-Bedroom Apartment near MEGA Mall' },
+                type: 'Квартира',
+                typeLabel: { kk: 'Пәтер', ru: 'Квартира', en: 'Apartment' },
+                district: 'Бостандыкский',
+                districtLabel: { kk: 'Бостандық ауданы', ru: 'Бостандыкский р-н', en: 'Bostandyk Dist.' },
+                address: 'ул. Розыбакиева, 247/3, ЖК Mega Tower',
+                price: 360000,
+                deposit: 180000,
+                area: 86,
+                floor: '11 из 16',
+                renovation: { kk: 'Еуроремонт', ru: 'Евроремонт', en: 'Euro-renovation' },
+                escrow: true,
+                ownerName: 'Динара Аскаровна С.',
+                ownerIIN: '880322450*** (ИП Проверено)',
+                gradient: 'from-teal-600 via-emerald-700 to-cyan-950',
+                svgType: 'modern-apt',
+                features: ['2 санузла', 'Посудомоечная машина', 'Гардеробная', 'Напротив MEGA Alma-Ata'],
+                conditionChecklist: [
+                    'Паркетная доска в гостиной: Без царапин',
+                    'Посудомоечная машина и варочная панель: Рабочие',
+                    'Сантехника в 2 санузлах: Проверена мастером',
+                    'Межкомнатные двери: Без повреждений'
+                ],
+                description: {
+                    kk: 'MEGA Alma-Ata сауда орталығына қарама-қарсы орналасқан кең пәтер. Эскроу-депозит кепілдігімен.',
+                    ru: 'Просторная квартира напротив ТРЦ MEGA Alma-Ata с защитой депозита через Эскроу.',
+                    en: 'Spacious apartment across from MEGA Alma-Ata mall with Escrow deposit protection.'
+                }
+            },
+            {
+                id: 'prop-5',
+                title: { kk: 'Тарихи орталықтағы студия (Алмалы ауд.)', ru: 'Студия в историческом центре (Алмалинский р-н)', en: 'Studio in Historic Center (Almaly Dist.)' },
+                type: 'Квартира',
+                typeLabel: { kk: 'Пәтер', ru: 'Квартира', en: 'Apartment' },
+                district: 'Алмалинский',
+                districtLabel: { kk: 'Алмалы ауданы', ru: 'Алмалинский р-н', en: 'Almaly Dist.' },
+                address: 'ул. Панфилова, 112 (угол ул. Богенбай батыра)',
+                price: 220000,
+                deposit: 110000,
+                area: 36,
+                floor: '3 из 5',
+                renovation: { kk: 'Лофт жөндеу', ru: 'Свежий ремонт (Лофт)', en: 'Loft renovation' },
+                escrow: true,
+                ownerName: 'Руслан Владимирович П.',
+                ownerIIN: '910914300*** (СНР 4% Проверено)',
+                gradient: 'from-indigo-600 via-purple-700 to-slate-900',
+                svgType: 'city-apt',
+                features: ['Пешеходная улица Панфилова', 'Высокие потолки 3.2 м', 'Кофемашина', 'Смарт-замок'],
+                conditionChecklist: [
+                    'Кирпичная кладка и стены: В отличном виде',
+                    'Бойлер на 50л и душевая кабина: Исправны',
+                    'Ортопедический матрас и диван: После химчистки',
+                    'Wi-Fi роутер 500 Мбит/с: Подключен'
+                ],
+                description: {
+                    kk: 'Панфилов жаяу жүргіншілер көшесіндегі заманауи студия. Метро мен дәмханалар жақын.',
+                    ru: 'Квартира на пешеходной улице Панфилова в центре Алматы. Рядом метро и кофейни.',
+                    en: 'Studio on pedestrian Panfilova Street in central Almaty near metro and cafes.'
+                }
+            },
+            {
+                id: 'prop-6',
+                title: { kk: 'Наурызбай ауданында террасасы бар коттедж', ru: 'Коттедж с террасой в Наурызбайском районе', en: 'Cottage with Terrace in Nauryzbai District' },
+                type: 'Частный дом',
+                typeLabel: { kk: 'Жеке үй', ru: 'Частный дом', en: 'House' },
+                district: 'Наурызбайский',
+                districtLabel: { kk: 'Наурызбай ауданы', ru: 'Наурызбайский р-н', en: 'Nauryzbai Dist.' },
+                address: 'мкр. Калкаман-2, ул. Ашимова, 42',
+                price: 520000,
+                deposit: 260000,
+                area: 180,
+                floor: '2 этажа + мансарда',
+                renovation: { kk: 'Еуроремонт', ru: 'Евроремонт', en: 'Euro-renovation' },
+                escrow: true,
+                ownerName: 'Кайрат Омарович Ж.',
+                ownerIIN: '760530300*** (ИП Проверено)',
+                gradient: 'from-emerald-700 via-green-800 to-slate-900',
+                svgType: 'house',
+                features: ['Чистый горный воздух', 'Автономное отопление', 'Терраса с зоной BBQ', '4 спальни'],
+                conditionChecklist: [
+                    'Система отопления и теплые полы: Исправны',
+                    'Кухонный остров и встроенная техника: Идеально',
+                    'Ландшафт двора и терраса: Ухожены',
+                    'Резервный электрогенератор: Заправлен и проверен'
+                ],
+                description: {
+                    kk: 'Тау ауасы бар таза аймақтағы 4 жатын бөлмелі коттедж. Терраса және генератор бар.',
+                    ru: 'Коттедж в экологически чистом районе с видом на горы, террасой и генератором.',
+                    en: 'Cottage in a clean mountain-view area with terrace, 4 bedrooms, and backup generator.'
+                }
+            },
+            {
+                id: 'prop-7',
+                title: { kk: 'Орбита-3 ықшам ауданында 2 бөлмелі пәтер', ru: '2-комнатная квартира в мкр. Орбита-3 (Ауэзовский р-н)', en: '2-Bedroom Apartment in Orbita-3 (Auezov Dist.)' },
+                type: 'Квартира',
+                typeLabel: { kk: 'Пәтер', ru: 'Квартира', en: 'Apartment' },
+                district: 'Ауэзовский',
+                districtLabel: { kk: 'Әуезов ауданы', ru: 'Ауэзовский р-н', en: 'Auezov Dist.' },
+                address: 'мкр. Орбита-3, д. 24 (угол ул. Мустафина)',
+                price: 245000,
+                deposit: 120000,
+                area: 54,
+                floor: '4 из 9',
+                renovation: { kk: 'Жаңа жөндеу', ru: 'Свежий ремонт', en: 'Fresh renovation' },
+                escrow: true,
+                ownerName: 'Мадина Серикбаевна Т.',
+                ownerIIN: '840812400*** (СНР 4% Проверено)',
+                gradient: 'from-cyan-600 via-teal-700 to-slate-900',
+                svgType: 'city-apt',
+                features: ['Рядом Парк Первого Президента', 'Мебель и техника', 'Застекленный балкон', 'Тихий зеленый двор'],
+                conditionChecklist: [
+                    'Стены и потолки: Чистые, без пятен',
+                    'Сантехника и трубы заменены в 2025 г.',
+                    'Холодильник, плита и стиральная машина: Рабочие',
+                    'Входная дверь и домофон: Исправны'
+                ],
+                description: {
+                    kk: 'Тұңғыш Президент саябағына жақын орналасқан жайлы пәтер. Құбырлары жаңартылған.',
+                    ru: 'Уютная квартира рядом с Парком Первого Президента. Трубы и сантехника обновлены.',
+                    en: 'Cozy apartment near First President’s Park with updated plumbing.'
+                }
+            }
+        ];
+
+        const servicesData = [
+            {
+                id: 'srv-1',
+                category: 'Сантехник',
+                catLabel: { kk: 'Сантехник', ru: 'Сантехник', en: 'Plumber' },
+                title: { kk: 'Ағып тұрған жерді жою, араластырғыш ауыстыру', ru: 'Устранение протечек, замена смесителей и сифонов', en: 'Leak repair, faucet & siphon replacement' },
+                master: 'Сергей Николаевич (14 лет)',
+                rating: '4.98',
+                reviews: 142,
+                price: 8500,
+                arrival: { kk: 'Алматы бойынша 45 мин ішінде', ru: 'В течение 45 мин по Алматы', en: 'Within 45 min in Almaty' },
+                warranty: { kk: 'Чек бойынша 12 ай кепілдік', ru: 'Гарантия по чеку 12 месяцев', en: '12-month warranty with receipt' },
+                wearEligible: true,
+                icon: 'droplets',
+                color: 'sky'
+            },
+            {
+                id: 'srv-2',
+                category: 'Электрик',
+                catLabel: { kk: 'Электрик', ru: 'Электрик', en: 'Electrician' },
+                title: { kk: 'Сымды диагностикалау, автомат және розетка ауыстыру', ru: 'Диагностика проводки, замена автоматов и розеток', en: 'Wiring diagnostics, breakers & outlets' },
+                master: 'Даурен Маратович (4 гр.)',
+                rating: '4.95',
+                reviews: 98,
+                price: 9000,
+                arrival: { kk: 'Алматы бойынша 60 мин ішінде', ru: 'В течение 60 мин по Алматы', en: 'Within 60 min in Almaty' },
+                warranty: { kk: 'Чек бойынша 12 ай кепілдік', ru: 'Гарантия по чеку 12 месяцев', en: '12-month warranty with receipt' },
+                wearEligible: true,
+                icon: 'zap',
+                color: 'amber'
+            },
+            {
+                id: 'srv-3',
+                category: 'Клининг',
+                catLabel: { kk: 'Клининг', ru: 'Клининг', en: 'Cleaning' },
+                title: { kk: 'Пәтерді / үйді бас тазалау (эко-құралдар)', ru: 'Генеральная уборка квартиры / дома (эко-средства)', en: 'Deep cleaning for apartment or house (eco)' },
+                master: '«Таза Алматы Клининг»',
+                rating: '4.99',
+                reviews: 215,
+                price: 18000,
+                arrival: { kk: 'Ыңғайлы уақытта (08:00–22:00)', ru: 'В удобное время (ежедневно 08:00–22:00)', en: 'Flexible time (daily 08:00–22:00)' },
+                warranty: { kk: 'Мүлік сақталуы сақтандырылған', ru: 'Страхование сохранности имущества', en: 'Property damage insured' },
+                wearEligible: false,
+                icon: 'sparkles',
+                color: 'emerald'
+            },
+            {
+                id: 'srv-4',
+                category: 'Клининг',
+                catLabel: { kk: 'Клининг', ru: 'Клининг', en: 'Cleaning' },
+                title: { kk: 'Тұрғын үйді тапсыру алдындағы тазалау (Эскроу-чек)', ru: 'Поддерживающая уборка перед сдачей жилья (Эскроу-чек)', en: 'Move-out cleaning with Escrow report' },
+                master: '«Таза Алматы Клининг»',
+                rating: '4.97',
+                reviews: 164,
+                price: 12000,
+                arrival: { kk: 'Сол күні', ru: 'День в день', en: 'Same day' },
+                warranty: { kk: 'Депозит қайтаруға тазалық актісі беріледі', ru: 'Электронный акт чистоты для возврата депозита', en: 'Digital cleanliness act for deposit refund' },
+                wearEligible: false,
+                icon: 'shield-check',
+                color: 'teal'
+            }
+        ];
+
+        let registeredUser = null;
+        let pendingUser = { fullName: '', phone: '', code: '' };
+
+        let activeContracts = [
+            {
+                contractId: 'AIR-2026-8841',
+                property: propertiesData[3],
+                startDate: '01.11.2026',
+                endDate: '01.11.2027',
+                monthlyRent: 360000,
+                escrowDeposit: 180000,
+                taxMode: 'ИП Упрощенка (1%)',
+                status: 'active',
+                checklistStatus: [
+                    { item: 'Стены, обои и потолки без повреждений', checkedIn: true, checkedOut: true },
+                    { item: 'Бытовая техника (холодильник, ПММ, ТВ) исправна', checkedIn: true, checkedOut: true },
+                    { item: 'Сантехника и смесители без протечек', checkedIn: true, checkedOut: true },
+                    { item: 'Мебель и паркет в исходном состоянии', checkedIn: true, checkedOut: true }
+                ]
+            }
+        ];
+
+        let orderedServices = [];
+        let currentSelectedProperty = null;
+        let currentTaxRate = 0.01;
+        let currentDisputeContractId = null;
+
+        function getInitials(fullName) {
+            const parts = fullName.trim().split(/\s+/);
+            return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : fullName.slice(0, 2).toUpperCase();
+        }
+
+        function openAuthModal() {
+            document.getElementById('auth-modal').classList.remove('hidden');
+            const t = i18n[currentLang];
+            if (registeredUser) {
+                document.getElementById('auth-step-1').classList.add('hidden');
+                document.getElementById('auth-step-2').classList.add('hidden');
+                document.getElementById('auth-profile-view').classList.remove('hidden');
+                document.getElementById('profile-modal-name').textContent = registeredUser.fullName;
+                document.getElementById('profile-modal-phone').textContent = registeredUser.phone;
+                document.getElementById('profile-modal-avatar').textContent = getInitials(registeredUser.fullName);
+                document.getElementById('profile-contracts-count').textContent = `${activeContracts.length} (Escrow)`;
+            } else {
+                document.getElementById('auth-modal-title').textContent = t.authTitle;
+                document.getElementById('auth-step-1').classList.remove('hidden');
+                document.getElementById('auth-step-2').classList.add('hidden');
+                document.getElementById('auth-profile-view').classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function closeAuthModal() {
+            document.getElementById('auth-modal').classList.add('hidden');
+        }
+
+        function sendSmsCode() {
+            const fullName = document.getElementById('auth-fullname').value.trim();
+            const phone = document.getElementById('auth-phone').value.trim();
+            if (fullName.length < 2 || phone.replace(/\D/g, '').length < 10) {
+                showToast(currentLang === 'kk' ? 'Аты-жөніңіз бен телефон нөмірін толтырыңыз.' : currentLang === 'en' ? 'Please enter your name and phone number.' : 'Введите имя, фамилию и номер телефона.', 'warning');
+                return;
+            }
+            const generatedCode = Math.floor(1000 + Math.random() * 9000).toString();
+            pendingUser = { fullName, phone, code: generatedCode };
+            document.getElementById('sms-target-phone').textContent = phone;
+            document.getElementById('demo-sms-display').textContent = generatedCode;
+            document.getElementById('auth-sms-input').value = '';
+            document.getElementById('auth-step-1').classList.add('hidden');
+            document.getElementById('auth-step-2').classList.remove('hidden');
+            showToast(`SMS: ${generatedCode}`, 'info');
+            lucide.createIcons();
+        }
+
+        function backToAuthStep1() {
+            document.getElementById('auth-step-2').classList.add('hidden');
+            document.getElementById('auth-step-1').classList.remove('hidden');
+        }
+
+        function verifySmsAndOpenProfile() {
+            const enteredCode = document.getElementById('auth-sms-input').value.trim();
+            if (enteredCode !== pendingUser.code) {
+                showToast(currentLang === 'kk' ? 'SMS-код қате.' : currentLang === 'en' ? 'Invalid SMS code.' : 'Неверный SMS-код.', 'warning');
+                return;
+            }
+            registeredUser = { fullName: pendingUser.fullName, phone: pendingUser.phone };
+            document.getElementById('user-role-name').textContent = registeredUser.fullName;
+            document.getElementById('user-role-status').innerHTML = `<i data-lucide="check-circle-2" class="w-3 h-3"></i> <span>${registeredUser.phone}</span>`;
+            document.getElementById('user-role-status').className = 'text-[10px] text-emerald-600 flex items-center gap-1';
+            document.getElementById('user-role-avatar').innerHTML = getInitials(registeredUser.fullName);
+            showToast(registeredUser.fullName, 'success');
+            openAuthModal();
+        }
+
+        function logoutProfile() {
+            const t = i18n[currentLang];
+            registeredUser = null;
+            document.getElementById('user-role-name').textContent = t.authLogin;
+            document.getElementById('user-role-status').innerHTML = `<i data-lucide="smartphone" class="w-3 h-3"></i> <span>${t.authSmsHint}</span>`;
+            document.getElementById('user-role-status').className = 'text-[10px] text-amber-600 flex items-center gap-1';
+            document.getElementById('user-role-avatar').innerHTML = `<i data-lucide="user-plus" class="w-4 h-4"></i>`;
+            closeAuthModal();
+        }
+
+        function toggleAiChat() {
+            const win = document.getElementById('ai-chat-window');
+            win.classList.toggle('hidden');
+            if (!win.classList.contains('hidden')) {
+                document.getElementById('ai-chat-input').focus();
+                lucide.createIcons();
+            }
+        }
+
+        function askQuickQuestion(topic) {
+            const prompts = {
+                kk: { escrow: 'Эскроу-депозит қалай жұмыс істейді?', tax: 'ҚР салықтары 1% және 4%', master: 'Шеберді қалай шақыруға болады?' },
+                ru: { escrow: 'Как работает Эскроу-депозит?', tax: 'Налоги 1% и 4% в РК', master: 'Как вызвать мастера?' },
+                en: { escrow: 'How does the Escrow deposit work?', tax: '1% and 4% taxes in Kazakhstan', master: 'How do I book a technician?' }
+            };
+            document.getElementById('ai-chat-input').value = prompts[currentLang][topic] || topic;
+            handleAiChatSubmit(new Event('submit'));
+        }
+
+        function handleAiChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('ai-chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            appendChatMessage(text, 'user');
+            input.value = '';
+            setTimeout(() => appendChatMessage(generateAiAssistantReply(text), 'ai'), 300);
+        }
+
+        function appendChatMessage(text, sender) {
+            const container = document.getElementById('ai-chat-messages');
+            const msgDiv = document.createElement('div');
+            if (sender === 'user') {
+                msgDiv.className = 'ml-auto max-w-[85%] bg-emerald-600 text-white rounded-2xl rounded-tr-sm p-3 shadow-sm';
+                msgDiv.textContent = text;
+            } else {
+                msgDiv.className = 'mr-auto max-w-[90%] bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-3 text-slate-700 shadow-sm';
+                msgDiv.innerHTML = text;
+            }
+            container.appendChild(msgDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function generateAiAssistantReply(query) {
+            const q = query.toLowerCase();
+            if (currentLang === 'kk' || q.includes('эскроу') || q.includes('салық') || q.includes('шебер') || q.includes('қалай')) {
+                if (currentLang === 'kk') {
+                    return '<strong>AI Rent көмекшісі:</strong> Депозит Эскроу-шотта сақталады және көшкен кезде фото-тізімдеме бойынша қайтарылады. Салықтар: ЖК 1% немесе e-Salyq Business 4%. Шеберлер бөлімінде сантехник, электрик және клининг бар.';
+                }
+            }
+            if (currentLang === 'en') {
+                return '<strong>AI Rent Assistant:</strong> Your deposit stays in an Escrow account and is refunded based on the move-in/out photo checklist. Taxes in KZ are 1% (simplified IP) or 4% (e-Salyq Business). You can also book plumbers, electricians, and cleaners in Home Services.';
+            }
+            return '<strong>AI Rent:</strong> Депозит хранится на защищенном Эскроу-счете и возвращается по фото-описи при выезде. Налоги в РК: ИП 1% или СНР 4% (e-Salyq Business). В разделе «Услуги мастеров» доступен вызов сантехника, электрика и клининга.';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setLanguage('ru');
+        });
+
+        function switchTab(tabName) {
+            const sections = ['search', 'services', 'contracts', 'legal'];
+            sections.forEach(sec => {
+                document.getElementById(`section-${sec}`).classList.add('hidden');
+                const navBtn = document.getElementById(`nav-${sec}`);
+                if (navBtn) {
+                    navBtn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                    navBtn.classList.add('text-slate-600');
+                }
+                const mNavBtn = document.getElementById(`m-nav-${sec}`);
+                if (mNavBtn) {
+                    mNavBtn.classList.remove('text-emerald-600', 'font-semibold');
+                    mNavBtn.classList.add('text-slate-500', 'font-medium');
+                }
+            });
+
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${tabName}`);
+            if (activeNav) {
+                activeNav.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                activeNav.classList.remove('text-slate-600');
+            }
+            const activeMNav = document.getElementById(`m-nav-${tabName}`);
+            if (activeMNav) {
+                activeMNav.classList.add('text-emerald-600', 'font-semibold');
+                activeMNav.classList.remove('text-slate-500', 'font-medium');
+            }
+
+            if (tabName === 'contracts') renderContracts();
+            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function getPropertySVG(type) {
+            if (type === 'house') {
+                return `<svg class="w-full h-full opacity-90" viewBox="0 0 400 220" fill="none"><circle cx="330" cy="50" r="24" fill="#FDE68A" fill-opacity="0.35"/><path d="M110 110 L200 45 L290 110 L290 190 L110 190 Z" fill="white" fill-opacity="0.14" stroke="white" stroke-width="2.5"/><path d="M95 115 L200 38 L305 115" stroke="#FCD34D" stroke-width="4" stroke-linecap="round"/></svg>`;
+            }
+            if (type === 'city-apt') {
+                return `<svg class="w-full h-full opacity-90" viewBox="0 0 400 220" fill="none"><rect x="60" y="55" width="75" height="145" rx="6" fill="white" fill-opacity="0.12"/><rect x="155" y="30" width="95" height="170" rx="8" fill="white" fill-opacity="0.18" stroke="white" stroke-width="2"/><rect x="270" y="70" width="70" height="130" rx="6" fill="white" fill-opacity="0.12"/></svg>`;
+            }
+            return `<svg class="w-full h-full opacity-90" viewBox="0 0 400 220" fill="none"><rect x="85" y="45" width="230" height="145" rx="14" fill="white" fill-opacity="0.14" stroke="white" stroke-width="2"/></svg>`;
+        }
+
+        function formatTenge(num) {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₸';
+        }
+
+        function renderProperties(list) {
+            const grid = document.getElementById('properties-grid');
+            document.getElementById('properties-count').textContent = list.length;
+            const t = i18n[currentLang];
+
+            grid.innerHTML = list.map(item => `
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group">
+                    <div class="relative h-48 bg-gradient-to-br ${item.gradient} overflow-hidden cursor-pointer" onclick="openPropertyModal('${item.id}')">
+                        ${getPropertySVG(item.svgType)}
+                        <div class="absolute top-3 left-3 right-3 flex justify-between items-start gap-2">
+                            <span class="bg-slate-900/75 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg">
+                                ${item.typeLabel[currentLang]} • ${item.area} м²
+                            </span>
+                            <span class="bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-sm flex items-center gap-1">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Escrow
+                            </span>
+                        </div>
+                        <div class="absolute bottom-3 left-3 flex items-center gap-1.5 bg-white/95 backdrop-blur-sm text-slate-800 text-xs font-semibold px-2.5 py-1 rounded-lg shadow-sm">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            ${item.districtLabel[currentLang]}
+                        </div>
+                    </div>
+
+                    <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+                        <div>
+                            <div class="text-[11px] font-medium text-emerald-700 mb-1">${item.renovation[currentLang]}</div>
+                            <h3 onclick="openPropertyModal('${item.id}')" class="font-bold text-base text-slate-900 group-hover:text-emerald-600 transition cursor-pointer line-clamp-1">
+                                ${item.title[currentLang]}
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">${item.address}</p>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 space-y-3">
+                            <div class="flex items-end justify-between">
+                                <div>
+                                    <div class="text-[11px] text-slate-400 font-medium">${t.monthlyRent}</div>
+                                    <div class="text-xl font-extrabold text-slate-900">${formatTenge(item.price)}</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-[11px] text-emerald-700 font-semibold">${t.escrowDeposit}</div>
+                                    <div class="text-sm font-bold text-slate-700">${formatTenge(item.deposit)}</div>
+                                </div>
+                            </div>
+
+                            <button onclick="openPropertyModal('${item.id}')" class="w-full bg-slate-900 hover:bg-emerald-600 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2">
+                                <span>${t.moreDetails}</span>
+                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function filterProperties() {
+            const district = document.getElementById('filter-district').value;
+            const type = document.getElementById('filter-type').value;
+            const maxPrice = parseInt(document.getElementById('filter-price').value, 10);
+            const escrowOnly = document.getElementById('filter-escrow').checked;
+
+            const filtered = propertiesData.filter(item => {
+                if (district !== 'all' && item.district !== district) return false;
+                if (type !== 'all' && item.type !== type) return false;
+                if (item.price > maxPrice) return false;
+                if (escrowOnly && !item.escrow) return false;
+                return true;
+            });
+            renderProperties(filtered);
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-district').value = 'all';
+            document.getElementById('filter-type').value = 'all';
+            document.getElementById('filter-price').value = '9999999';
+            document.getElementById('filter-escrow').checked = true;
+            renderProperties(propertiesData);
+        }
+
+        function openPropertyModal(propId) {
+            const prop = propertiesData.find(p => p.id === propId);
+            if (!prop) return;
+            currentSelectedProperty = prop;
+            currentTaxRate = 0.01;
+            const t = i18n[currentLang];
+
+            document.getElementById('modal-badge-type').textContent = `${prop.typeLabel[currentLang]} • ${prop.districtLabel[currentLang]}`;
+            document.getElementById('property-modal-content').innerHTML = `
+                <div class="space-y-4">
+                    <h2 class="text-xl font-bold text-slate-900">${prop.title[currentLang]}</h2>
+                    <p class="text-xs text-slate-500">${prop.address} • ${prop.area} м² • ${prop.ownerName}</p>
+                    <p class="text-sm text-slate-700">${prop.description[currentLang]}</p>
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-slate-500">${t.monthlyRent}: <strong>${formatTenge(prop.price)}</strong></div>
+                            <div class="text-xs text-emerald-700">${t.escrowDeposit}: <strong>${formatTenge(prop.deposit)}</strong></div>
+                        </div>
+                        <button onclick="completeBooking()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">
+                            ${t.btnConfirmSms}
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('property-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closePropertyModal() {
+            document.getElementById('property-modal').classList.add('hidden');
+        }
+
+        function completeBooking() {
+            const prop = currentSelectedProperty;
+            const newId = 'AIR-2026-' + Math.floor(1000 + Math.random() * 9000);
+            activeContracts.unshift({
+                contractId: newId,
+                property: prop,
+                startDate: '08.12.2026',
+                endDate: '08.12.2027',
+                monthlyRent: prop.price,
+                escrowDeposit: prop.deposit,
+                taxMode: 'ИП Упрощенка (1%)',
+                status: 'active',
+                checklistStatus: prop.conditionChecklist.map(c => ({ item: c, checkedIn: true, checkedOut: true }))
+            });
+            document.getElementById('contracts-badge').textContent = activeContracts.length;
+            document.getElementById('m-contracts-badge').textContent = activeContracts.length;
+            closePropertyModal();
+            switchTab('contracts');
+            showToast(newId, 'success');
+        }
+
+        function renderContracts() {
+            const container = document.getElementById('contracts-list');
+            const t = i18n[currentLang];
+            container.innerHTML = activeContracts.map((c, idx) => `
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-mono bg-white/15 px-2.5 py-0.5 rounded-md text-emerald-300">${c.contractId}</span>
+                            <h3 class="text-lg font-bold mt-1">${c.property.title[currentLang]}</h3>
+                            <p class="text-xs text-slate-400">${c.property.address}</p>
+                        </div>
+                        <button onclick="openLegalDocPreview(activeContracts[${idx}])" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                            ${t.legalModalTitle}
+                        </button>
+                    </div>
+                    <div class="p-6 flex flex-wrap items-center justify-between gap-4">
+                        <div class="text-sm font-bold text-emerald-700">${t.escrowDeposit}: ${formatTenge(c.escrowDeposit)}</div>
+                        <button onclick="requestDepositRefund('${c.contractId}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">
+                            ${formatTenge(c.escrowDeposit)}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function openLegalDocPreview(contractObj) {
+            const prop = contractObj ? contractObj.property : currentSelectedProperty;
+            if (!prop) return;
+            document.getElementById('legal-doc-body').innerHTML = `
+                <p><strong>AI Rent • ${prop.title[currentLang]}</strong></p>
+                <p>${prop.address} • ${formatTenge(prop.price)} / ${formatTenge(prop.deposit)}</p>
+            `;
+            document.getElementById('legal-doc-modal').classList.remove('hidden');
+        }
+
+        function closeLegalDocModal() {
+            document.getElementById('legal-doc-modal').classList.add('hidden');
+        }
+
+        function downloadContractMock() {
+            showToast('PDF', 'success');
+        }
+
+        function requestDepositRefund(contractId) {
+            showToast(contractId, 'success');
+        }
+
+        function openDisputeModal(contractId) {
+            currentDisputeContractId = contractId;
+            document.getElementById('dispute-modal').classList.remove('hidden');
+        }
+
+        function closeDisputeModal() {
+            document.getElementById('dispute-modal').classList.add('hidden');
+        }
+
+        function submitDispute() {
+            closeDisputeModal();
+            showToast(currentDisputeContractId || 'Escrow', 'warning');
+        }
+
+        function renderServices(list) {
+            const grid = document.getElementById('services-grid');
+            const t = i18n[currentLang];
+            grid.innerHTML = list.map(srv => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between space-y-4">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold px-3 py-1 rounded-lg bg-${srv.color}-50 text-${srv.color}-700">${srv.catLabel[currentLang]}</span>
+                            <span class="text-xs font-bold text-amber-600">★ ${srv.rating}</span>
+                        </div>
+                        <h3 class="font-bold text-base text-slate-900">${srv.title[currentLang]}</h3>
+                        <p class="text-xs text-slate-600">${srv.master}</p>
+                        <p class="text-xs text-slate-500">${srv.arrival[currentLang]} • ${srv.warranty[currentLang]}</p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                            <div class="text-[11px] text-slate-400">${t.fixedPrice}</div>
+                            <div class="text-lg font-extrabold text-slate-900">${formatTenge(srv.price)}</div>
+                        </div>
+                        <button onclick="openServiceModal('${srv.id}')" class="bg-slate-900 hover:bg-sky-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">
+                            ${t.callMaster}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function filterServices(cat) {
+            document.querySelectorAll('.srv-cat-btn').forEach(btn => {
+                btn.className = btn.dataset.cat === cat
+                    ? 'srv-cat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition'
+                    : 'srv-cat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+            });
+            renderServices(cat === 'all' ? servicesData : servicesData.filter(s => s.category === cat));
+        }
+
+        function openServiceModal(srvId) {
+            const srv = servicesData.find(s => s.id === srvId);
+            if (!srv) return;
+            const t = i18n[currentLang];
+            document.getElementById('service-modal-content').innerHTML = `
+                <div class="space-y-3">
+                    <div class="font-bold text-base text-slate-900">${srv.title[currentLang]}</div>
+                    <div class="text-xs text-slate-500">${srv.master} • ${formatTenge(srv.price)}</div>
+                    <button onclick="confirmServiceOrder('${srv.id}')" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl text-sm transition">
+                        ${t.callMaster}
+                    </button>
+                </div>
+            `;
+            document.getElementById('service-modal').classList.remove('hidden');
+        }
+
+        function closeServiceModal() {
+            document.getElementById('service-modal').classList.add('hidden');
+        }
+
+        function confirmServiceOrder(srvId) {
+            const srv = servicesData.find(s => s.id === srvId);
+            orderedServices.unshift({ title: srv.title[currentLang], price: srv.price });
+            document.getElementById('ordered-services-box').classList.remove('hidden');
+            document.getElementById('ordered-services-list').innerHTML = orderedServices.map(o => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between text-xs font-bold">
+                    <span>${o.title}</span>
+                    <span>${formatTenge(o.price)}</span>
+                </div>
+            `).join('');
+            closeServiceModal();
+            showToast(srv.catLabel[currentLang], 'success');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                warning: 'bg-amber-950 text-amber-50 border-amber-500',
+                info: 'bg-slate-800 text-white border-sky-500'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-2 p-3.5 rounded-2xl shadow-xl border-l-4 ${colors[type]} animate-slide-in text-xs font-medium`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+    </script>
+</body>
+</html>
